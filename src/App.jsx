@@ -1,72 +1,92 @@
 import { useState, useEffect } from 'react'
+import{
+  getTasks,
+  createTask,
+  updateTask,
+  deleteTask
+} from './services/taskApi'
 import './index.css'
 import TaskList from './components/TaskList'
 import TaskForm from './components/TaskForm'
 
 function App() {
-  const [tasks, setTask] = useState(() => {
-    const save = localStorage.getItem('my_tasks')
-    return save ? JSON.parse(save) : [];
-  })
-  const [doneTasks, setDoneTask] = useState(() => {
-    const save = localStorage.getItem('my_done_task')
-    return save ? JSON.parse(save) : [];
-  })
+  const [tasks, setTask] = useState([])
   // form co dang mo hay ko
   const [isOpenform, setIsOpenForm] = useState(false)
   const [editingTask, setEditingTask] = useState(null)
 
   useEffect(()=>{
-    localStorage.setItem('my_tasks', JSON.stringify(tasks))
-    localStorage.setItem('my_done_task', JSON.stringify(doneTasks))
-  }, [tasks, doneTasks])
+    const getAllTasks = async () => {
+      try{
+        const tasks = await getTasks();
+        setTask(tasks);
+      }catch(error){
+        console.error("Lỗi tải danh sách công việc", error.response?.data?.message || error.message);
+      }
+    }
+    getAllTasks();
+  }, []);
 
-  function createID(){
-    return Date.now()
+  const handleCreateTask = async (newTask) => {
+    try {
+      const created = await createTask({...newTask, completed: false});
+      setTask(prev => [...prev, created]);
+    } catch (error) {
+      console.error("Lỗi tạo công việc", error.response?.data?.message || error.message);
+    }
   }
 
-  function createTask(newData){
-    setTask(prev => [...prev, {...newData, id:createID()}])
+  const handleEditTask = async (id, updatedTask) => {
+    try {
+      const updated = await updateTask(id, updatedTask);
+      setTask(prev => prev.map(task => task._id === id ? updated : task));
+    } catch (error) {
+      console.error("Lỗi chỉnh sửa công việc", error.response?.data?.message || error.message);
+    }
   }
 
-  function editTask(id, updatedData){
-    setTask(prev => prev.map(task => task.id === id ? {...task, ...updatedData}: task))
+  const handleDeleteTask = async (id) => {
+    try {
+      await deleteTask(id);
+      setTask(prev => prev.filter(task => task._id !== id));
+    } catch (error) {
+      console.error("Lỗi xóa công việc", error.response?.data?.message || error.message);
+    }
   }
 
   const handleOpenCreate = () => {
-    if(isOpenform) return
-    setEditingTask(null)
-    setIsOpenForm(true)
+    if(isOpenform) return;
+    setIsOpenForm(true);
+    setEditingTask(null);
   }
 
   const handleOpenEdit = (task) => {
-    if(isOpenform) return
-    setEditingTask(task)
-    setIsOpenForm(true)
+    if(isOpenform) return;
+    setIsOpenForm(true);
+    setEditingTask(task);
   }
 
   const handleCloseForm = () => {
-    setEditingTask(null)
-    setIsOpenForm(false)
+    setIsOpenForm(false);
+    setEditingTask(null);
   }
 
-  const handleSaveTask = (formData) => {
-    editingTask ? editTask(editingTask.id, formData) : createTask(formData)
-    handleCloseForm()
+  const handleSaveTask = async (task) => {
+    if(editingTask){
+      await handleEditTask(editingTask._id, task);
+    } else {
+      await handleCreateTask(task);
+    }
+    handleCloseForm();
   }
 
-  function deleteTask(id){
-    setTask(prev => prev.filter(task => task.id !== id))
-  }
-
-  function completeTask(id){
-    const movedTask = tasks.find(t=> t.id === id)
-    setDoneTask(prev => [...prev, {...movedTask, completeAt: Date.now()}])
-    setTask(prev => prev.filter(task => task.id !== id))
-  }
-
-  function deleteCompleteTask(id){
-    setDoneTask(prev => prev.filter(task => task.id !== id))
+  const handleCompleteTask = async (id) => {
+    try{
+      const updated = await updateTask(id, {completed: true});
+      setTask(prev => prev.map(task => task._id === id ? updated : task));
+    } catch (error){
+      console.error("Lỗi hoàn thành công việc", error.response?.data?.message || error.message);
+    }
   }
 
   return (
@@ -84,11 +104,12 @@ function App() {
         </nav>
       </div>
       <main className='flex flex-col justify-center items-center p-4 w-full'>
+        
         <button id='create-task' className=' bg-indigo-300 hover:bg-indigo-500 text-cyan-900 hover:text-white text-2xl font-medium px-3 py-1.5 rounded-lg' onClick={handleOpenCreate} disabled={isOpenform}>+ Thêm việc</button>
         {isOpenform && (<TaskForm initialData={editingTask} onSave={handleSaveTask} onCancel={handleCloseForm}></TaskForm>)}
         <div  className='grid grid-cols-1 md:grid-cols-2 gap-6 items-start p-4 max-w-full'>
-          <div id='not-done'><TaskList className onDelete={deleteTask} onEdit={handleOpenEdit} onToggleComplete={completeTask} tasks={tasks} title="Đang thực hiện"/></div>
-          <div id='done'><TaskList onDelete={deleteCompleteTask} tasks={doneTasks} title="Đã hoàn thành"/></div>
+          <div id='not-done'><TaskList className onDelete={handleDeleteTask} onEdit={handleOpenEdit} onToggleComplete={handleCompleteTask} tasks={tasks.filter(task => !task.completed)} title="Đang thực hiện"/></div>
+          <div id='done'><TaskList onDelete={handleDeleteTask} tasks={tasks.filter(task => task.completed)} title="Đã hoàn thành"/></div>
         </div>
       </main>
     </>

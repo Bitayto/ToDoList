@@ -9,12 +9,12 @@ function TaskItem({title, task, onToggleComplete, onEdit, onDelete}){
             </div>
             <div className="flex flex-col items-center justify-around">
                 {onToggleComplete && (<button className="bg-amber-50 p-2 border-slate-200 rounded-2xl hover:bg-amber-200 text-lg min-w-4/5 p-2 hover:cursor-pointer"
-                 onClick={() => onToggleComplete(task.id)}>Hoàn thành</button>)}
+                 onClick={() => onToggleComplete(task._id)}>Hoàn thành</button>)}
                 {onEdit && (<button className="bg-amber-50 p-2 border-slate-200 rounded-2xl hover:bg-amber-200 text-lg min-w-4/5 p-2 hover:cursor-pointer"
                 onClick={()=> onEdit(task) }>Sửa</button>)}
                 {onDelete && (<button className="bg-amber-50 p-2 border-slate-200 rounded-2xl hover:bg-amber-200 text-lg min-w-4/5 p-2 hover:cursor-pointer"
                 onClick={() => {
-                    if (window.confirm("Bạn chắc chắn muốn xóa?")) onDelete(task.id)
+                    if (window.confirm("Bạn chắc chắn muốn xóa?")) onDelete(task._id)
                 }}>Xóa</button>)}
             </div>
         </li>

@@ -9,7 +9,7 @@ function TaskList({title, tasks, onToggleComplete, onEdit, onDelete}){
                 <ul>
                     {tasks.map((task) => (
                         <TaskItem
-                            key={task.id}
+                            key={task._id}
                             onDelete={onDelete}
                             onEdit={onEdit}
                             onToggleComplete = {onToggleComplete}
