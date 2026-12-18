@@ -1,7 +1,10 @@
 import express from "express";
 import { getTasks, createTask, updateTask, deleteTask } from "../controllers/taskController.js";
+import { protect } from "../middlewares/authMiddleware.js"
 
 const router = express.Router();
+
+router.use(protect);
 
 router.route('/')
     .get(getTasks)
